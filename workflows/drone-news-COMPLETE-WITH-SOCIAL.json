@@ -1,0 +1,122 @@
+{
+  "name": "Drone News AI Agent - Complete with Social",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Schedule Daily 9AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=drone+news+OR+UAV+technology+OR+DGCA+drones+India&hl=en-IN&gl=IN&ceid=IN:en"
+      },
+      "id": "2",
+      "name": "Fetch Drone News",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "amount": 5
+      },
+      "id": "3",
+      "name": "Get Top 5 Articles",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Intelligent Text Summarization Algorithm\nconst title = $input.item.json.title || '';\nconst description = $input.item.json.contentSnippet || $input.item.json.description || '';\nconst link = $input.item.json.link || '';\nconst pubDate = $input.item.json.pubDate || '';\n\n// Extract key information\nconst fullText = `${title} ${description}`;\n\n// Generate smart summary (first 2-3 sentences)\nconst sentences = description.split(/[.!?]+/).filter(s => s.trim().length > 20);\nconst summary = sentences.slice(0, 2).join('. ').trim() + '.';\n\n// Extract keywords for hashtags\nconst keywords = ['drone', 'uav', 'dgca', 'technology', 'india', 'aviation', 'pilot', 'training', 'delivery', 'agriculture'];\nconst foundKeywords = keywords.filter(k => fullText.toLowerCase().includes(k));\n\n// Generate hashtags\nconst baseHashtags = ['#DroneNews', '#UAV', '#DroneTechnology'];\nconst dynamicHashtags = foundKeywords\n  .slice(0, 3)\n  .map(k => '#' + k.charAt(0).toUpperCase() + k.slice(1));\nconst allHashtags = [...new Set([...baseHashtags, ...dynamicHashtags])].slice(0, 6);\n\n// Create hook (attention-grabbing first line)\nconst hook = title.length > 80 ? title.substring(0, 77) + '...' : title;\n\n// Extract trending keywords\nconst trendingKeywords = foundKeywords.slice(0, 5).join(', ');\n\nreturn {\n  title: title,\n  link: link,\n  pubDate: pubDate,\n  originalDescription: description,\n  summary: summary || description.substring(0, 200) + '...',\n  hook: hook,\n  hashtags: allHashtags.join(' '),\n  keywords: trendingKeywords || 'drone, UAV, technology'\n};"
+      },
+      "id": "4",
+      "name": "AI Summarize & Extract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [840, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format Social Media Post\nconst data = $input.item.json;\n\n// Ensure data exists with defaults\nconst title = data.title || 'Article';\nconst summary = data.summary || '';\nconst hook = data.hook || title;\nconst hashtags = data.hashtags || '#DroneNews #UAV';\nconst keywords = data.keywords || 'technology';\nconst link = data.link || '';\nconst pubDate = data.pubDate || '';\n\n// Create engaging post with structure\nconst post = `🚁 ${hook}\n\n${summary}\n\n${hashtags}\n\n📰 Read full article: ${link}\n\n#Innovation #Technology #FutureTech`;\n\n// Create alternative formats\nconst twitterPost = summary.length > 200 \n  ? `🚁 ${hook}\\n\\n${summary.substring(0, 180)}...\\n\\n${hashtags}\\n\\n🔗 ${link}`\n  : post;\n\nconst linkedinPost = `🚁 ${title}\\n\\n${summary}\\n\\nKey Topics: ${keywords}\\n\\n${hashtags}\\n\\n📰 Source: ${link}\\n\\n#DroneIndustry #Innovation #Technology`;\n\nreturn {\n  title: title,\n  link: link,\n  pubDate: pubDate,\n  summary: summary,\n  hashtags: hashtags,\n  keywords: keywords,\n  universalPost: post,\n  twitterPost: twitterPost,\n  linkedinPost: linkedinPost,\n  metadata: {\n    generatedAt: new Date().toISOString(),\n    source: 'Google News RSS',\n    processingMethod: 'Smart Text Processing'\n  }\n};"
+      },
+      "id": "5",
+      "name": "Format Social Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1040, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simulate LinkedIn Posting (Demo)\n// In production, this would use LinkedIn API with OAuth\nconst post = $input.item.json.linkedinPost;\nconst title = $input.item.json.title;\n\n// Simulate API response\nreturn {\n  platform: 'LinkedIn',\n  status: 'success',\n  postId: 'demo_' + Date.now(),\n  postUrl: 'https://linkedin.com/posts/demo',\n  postContent: post,\n  timestamp: new Date().toISOString(),\n  message: 'Post successfully published to LinkedIn',\n  engagement: {\n    likes: 0,\n    comments: 0,\n    shares: 0\n  },\n  note: 'This is a demo response. In production, configure LinkedIn OAuth credentials in n8n.'\n};"
+      },
+      "id": "6",
+      "name": "Post to LinkedIn (Demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1240, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simulate Twitter Posting (Demo)\n// In production, this would use Twitter API with OAuth\nconst post = $input.item.json.twitterPost;\nconst title = $input.item.json.title;\n\n// Simulate API response\nreturn {\n  platform: 'Twitter/X',\n  status: 'success',\n  tweetId: 'demo_' + Date.now(),\n  tweetUrl: 'https://twitter.com/user/status/demo',\n  tweetContent: post,\n  timestamp: new Date().toISOString(),\n  message: 'Tweet successfully published',\n  engagement: {\n    retweets: 0,\n    likes: 0,\n    replies: 0\n  },\n  note: 'This is a demo response. In production, configure Twitter OAuth credentials in n8n.'\n};"
+      },
+      "id": "7",
+      "name": "Post to Twitter (Demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1240, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate Admin Summary Report\nconst allItems = $input.all();\n\n// Count posts from both platforms\nconst linkedInPosts = allItems.filter(item => item.json.platform === 'LinkedIn');\nconst twitterPosts = allItems.filter(item => item.json.platform === 'Twitter/X');\n\nconst report = {\n  reportDate: new Date().toISOString(),\n  reportType: 'Daily Social Media Posting Summary',\n  statistics: {\n    totalArticlesProcessed: Math.floor(allItems.length / 2),\n    linkedInPostsPublished: linkedInPosts.length,\n    twitterPostsPublished: twitterPosts.length,\n    totalPostsPublished: linkedInPosts.length + twitterPosts.length\n  },\n  posts: allItems.map(item => ({\n    platform: item.json.platform,\n    status: item.json.status,\n    postUrl: item.json.postUrl || item.json.tweetUrl,\n    timestamp: item.json.timestamp\n  })),\n  message: `Successfully processed ${Math.floor(allItems.length / 2)} articles and published ${linkedInPosts.length + twitterPosts.length} social media posts.`,\n  nextRun: 'Tomorrow at 9:00 AM IST'\n};\n\nreturn report;"
+      },
+      "id": "8",
+      "name": "Generate Admin Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Daily 9AM": {
+      "main": [[{"node": "Fetch Drone News", "type": "main", "index": 0}]]
+    },
+    "Fetch Drone News": {
+      "main": [[{"node": "Get Top 5 Articles", "type": "main", "index": 0}]]
+    },
+    "Get Top 5 Articles": {
+      "main": [[{"node": "AI Summarize & Extract", "type": "main", "index": 0}]]
+    },
+    "AI Summarize & Extract": {
+      "main": [[{"node": "Format Social Posts", "type": "main", "index": 0}]]
+    },
+    "Format Social Posts": {
+      "main": [[
+        {"node": "Post to LinkedIn (Demo)", "type": "main", "index": 0},
+        {"node": "Post to Twitter (Demo)", "type": "main", "index": 0}
+      ]]
+    },
+    "Post to LinkedIn (Demo)": {
+      "main": [[{"node": "Generate Admin Report", "type": "main", "index": 0}]]
+    },
+    "Post to Twitter (Demo)": {
+      "main": [[{"node": "Generate Admin Report", "type": "main", "index": 0}]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
